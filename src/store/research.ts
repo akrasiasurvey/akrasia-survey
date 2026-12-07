@@ -181,6 +181,7 @@ export const SCENARIOS: readonly ScenarioDef[] = [
 interface ResearchState {
   consent: boolean;
   participantId: string;
+  resumeCode: string;
   context: Context | "";
   contextCustom: string;
   startedAt: number | null;
@@ -198,6 +199,12 @@ interface ResearchState {
   narrativeOrder: string[];
   setConsent: (v: boolean) => void;
   setParticipantId: (v: string) => void;
+  setResumeCode: (v: string) => void;
+  restoreDraft: (draft: DraftSnapshot, resumeCode: string) => void;
+  mergeResearcherMaterial: (
+    participantId: string,
+    material: ResearcherMaterial,
+  ) => void;
   setContext: (v: Context) => void;
   setContextCustom: (v: string) => void;
   startSession: () => void;
@@ -243,6 +250,27 @@ export interface Annotation {
 export interface InterviewData {
   transcript: string;
   annotations: Annotation[];
+}
+
+export interface DraftSnapshot {
+  consent: boolean;
+  participantId: string;
+  context: Context | "";
+  contextCustom: string;
+  startedAt: number | null;
+  endedAt: number | null;
+  positions: IPosition[];
+  continuum: Record<string, ContinuumEntry>;
+  narrativeColonization: Record<string, Record<string, ColonizationMode>>;
+  scenarios: Record<ScenarioId, ScenarioEntry>;
+  continuumTouched: string[];
+  narrativesSeen: number;
+  narrativeOrder: string[];
+}
+
+export interface ResearcherMaterial {
+  interview: InterviewData;
+  clinicalNotes: Partial<Record<ScenarioId, string>>;
 }
 
 export interface Profile {
@@ -325,6 +353,7 @@ export const useResearchStore = create<ResearchState>()(
     (set, get) => ({
   consent: false,
   participantId: "",
+  resumeCode: "",
   context: "",
   contextCustom: "",
   startedAt: null,
@@ -346,13 +375,30 @@ export const useResearchStore = create<ResearchState>()(
   narrativeOrder: [],
   setConsent: (v) => set({ consent: v }),
   setParticipantId: (v) => set({ participantId: v }),
+  setResumeCode: (v) => set({ resumeCode: v }),
+  restoreDraft: (draft, resumeCode) =>
+    set({
+      ...draft,
+      resumeCode,
+      sessionCompleted: false,
+    }),
+  mergeResearcherMaterial: (participantId, material) =>
+    set((s) => ({
+      interviews: {
+        ...s.interviews,
+        [participantId]: material.interview,
+      },
+      clinicalNotes: {
+        ...s.clinicalNotes,
+        [participantId]: material.clinicalNotes,
+      },
+    })),
   setContext: (v) => set({ context: v }),
   setContextCustom: (v) => set({ contextCustom: v }),
   startSession: () => set((s) => ({ startedAt: s.startedAt ?? Date.now() })),
   endSession: () => set((s) => ({ endedAt: s.endedAt ?? Date.now() })),
   archiveAndComplete: () =>
     set((s) => {
-      if (s.sessionCompleted) return {};
       if (
         !s.participantId ||
         !s.context
@@ -394,6 +440,7 @@ export const useResearchStore = create<ResearchState>()(
     set(() => ({
       consent: false,
       participantId: "",
+      resumeCode: "",
       context: "",
       contextCustom: "",
       startedAt: null,
@@ -611,21 +658,26 @@ export const useResearchStore = create<ResearchState>()(
       storage: createJSONStorage(() =>
         typeof window !== "undefined" ? window.localStorage : noopStorage,
       ),
-      version: 3,
+      version: 4,
       migrate: (persisted) => {
-        // v3: le associazioni dello Step 3 sono diventate tipizzate
-        // (adotta/subisce/rifiuta) e gli scenari non hanno più la scelta
-        // multipla ma il vissuto emotivo: azzeriamo i dati incompatibili.
+        // Migrazione non distruttiva: conserva le risposte compatibili e
+        // completa soltanto i campi assenti nelle versioni precedenti.
         const s = (persisted ?? {}) as Record<string, unknown>;
+        const previousScenarios = (s.scenarios ?? {}) as Partial<
+          Record<ScenarioId, Partial<ScenarioEntry>>
+        >;
         return {
           ...s,
-          narrativeColonization: {},
-          narrativesSeen: 0,
-          scenarios: {
-            s1: emptyScenario(),
-            s2: emptyScenario(),
-            s3: emptyScenario(),
-          },
+          resumeCode: typeof s.resumeCode === "string" ? s.resumeCode : "",
+          narrativeColonization: s.narrativeColonization ?? {},
+          narrativesSeen:
+            typeof s.narrativesSeen === "number" ? s.narrativesSeen : 0,
+          scenarios: Object.fromEntries(
+            SCENARIOS.map(({ id }) => [
+              id,
+              { ...emptyScenario(), ...previousScenarios[id] },
+            ]),
+          ),
         } as never;
       },
     },

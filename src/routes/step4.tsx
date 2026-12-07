@@ -14,7 +14,8 @@ import {
 } from "@/store/research";
 import { cn } from "@/lib/utils";
 import { StepGate } from "@/lib/stepGating";
-import { saveProfileRemote } from "@/lib/sessionsRepo";
+import { saveDraftRemote, saveProfileRemote } from "@/lib/sessionsRepo";
+import { getCurrentProfile, getDraftSnapshot } from "@/lib/draft";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/step4")({
@@ -38,6 +39,7 @@ function Step3() {
 
   const [idx, setIdx] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const navigate = useNavigate();
 
   const scenario = SCENARIOS[idx];
@@ -60,27 +62,31 @@ function Step3() {
     if (allComplete) endSession();
   }, [allComplete, endSession]);
 
-  // Invio definitivo: archivia la sessione e la salva nell'archivio permanente
-  // dell'applicazione, poi porta alla pagina di ringraziamento.
+  // La pagina di conferma viene mostrata soltanto dopo la risposta positiva
+  // del database. In caso di errore il partecipante resta qui e può riprovare.
   const handleSubmit = async () => {
+    if (submitting) return;
     setSubmitting(true);
+    setSubmitError("");
     endSession();
-    archiveAndComplete();
     const state = useResearchStore.getState();
-    const profile =
-      state.archivedProfiles.find(
-        (p) => p.participantId === state.participantId,
-      ) ?? null;
+    const profile = getCurrentProfile();
     try {
-      if (profile) await saveProfileRemote(profile);
+      if (!profile || !state.resumeCode) {
+        throw new Error("Sessione o codice di ripresa mancante.");
+      }
+      await saveDraftRemote(getDraftSnapshot(), state.resumeCode, "/step4");
+      await saveProfileRemote(profile, state.resumeCode);
+      archiveAndComplete();
+      await navigate({ to: "/grazie", replace: true });
     } catch (err) {
       console.error("Salvataggio sessione fallito", err);
-      toast.error(
-        "Invio all'archivio non riuscito: la sessione resta salvata su questo dispositivo.",
+      setSubmitError(
+        "Invio non riuscito. Le risposte sono ancora in questa pagina e nella bozza locale: controlla la connessione e premi Riprova. Non chiudere questa pagina finché non compare la conferma.",
       );
+      toast.error("Il database non ha confermato l'invio. Puoi riprovare.");
     } finally {
       setSubmitting(false);
-      navigate({ to: "/grazie", replace: true });
     }
   };
 
@@ -243,12 +249,17 @@ function Step3() {
           </div>
         </article>
 
+        {submitError && (
+          <div role="alert" className="mt-8 rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm leading-relaxed text-destructive">
+            {submitError}
+          </div>
+        )}
         <div className="mt-10 flex items-center justify-between border-t border-border pt-6">
           <Button variant="ghost" asChild>
             <Link to="/step3">← Indietro</Link>
           </Button>
-          <Button disabled={!allComplete || submitting} onClick={handleSubmit}>
-            {submitting ? "Invio in corso…" : "Concludi e invia →"}
+          <Button disabled={!allComplete || submitting} onClick={() => void handleSubmit()}>
+            {submitting ? "Invio in corso…" : submitError ? "Riprova l'invio →" : "Concludi e invia →"}
           </Button>
         </div>
       </div>

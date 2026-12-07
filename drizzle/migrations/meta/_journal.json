@@ -8,6 +8,13 @@
       "when": 1796642427519,
       "tag": "0000_protect_researcher_session_access",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796647308540,
+      "tag": "0001_add_secure_drafts_and_researcher_materials",
+      "breakpoints": true
     }
   ]
 }

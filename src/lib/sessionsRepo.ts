@@ -1,12 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import type { Context, Profile } from "@/store/research";
+import type {
+  Context,
+  DraftSnapshot,
+  Profile,
+  ResearcherMaterial,
+} from "@/store/research";
 
-/**
- * Archivio permanente delle sessioni (Lovable Cloud).
- * Il profilo completo viene serializzato in `payload` per non vincolare
- * lo schema alla struttura interna dello store.
- */
+/** Accesso alle sessioni concluse, bozze protette e materiali del ricercatore. */
 
 type Row = {
   participant_id: string;
@@ -30,20 +31,68 @@ function rowToProfile(r: Row): Profile {
   };
 }
 
-export async function saveProfileRemote(profile: Profile): Promise<void> {
-  const startedAt = profile.startedAt ?? Date.now();
-  const endedAt = profile.endedAt ?? Date.now();
-  const { error } = await supabase.from("research_sessions").insert({
-    participant_id: profile.participantId,
-    context: profile.context,
-    context_custom: profile.contextCustom ?? "",
-    started_at: new Date(startedAt).toISOString(),
-    ended_at: new Date(Math.max(endedAt, startedAt)).toISOString(),
-    payload: profile as unknown as NonNullable<Json>,
+export async function checkParticipantIdAvailable(
+  participantId: string,
+  resumeCode?: string,
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc(
+    "research_participant_id_available",
+    {
+      p_participant_id: participantId.trim(),
+      ...(resumeCode ? { p_resume_code: resumeCode } : {}),
+    },
+  );
+  if (error) throw error;
+  return data === true;
+}
+
+export async function saveDraftRemote(
+  draft: DraftSnapshot,
+  resumeCode: string,
+  currentStep: string,
+): Promise<void> {
+  const { data, error } = await supabase.rpc("research_save_draft", {
+    p_participant_id: draft.participantId,
+    p_resume_code: resumeCode,
+    p_payload: draft as unknown as Json,
+    p_current_step: currentStep,
   });
-  // 23505 = sessione già inviata con lo stesso identificativo: non è un errore
-  // bloccante per il partecipante.
-  if (error && error.code !== "23505") throw error;
+  if (error) throw error;
+  if (data === "submitted") throw new Error("Questa sessione è già stata inviata.");
+}
+
+export async function resumeDraftRemote(
+  participantId: string,
+  resumeCode: string,
+): Promise<{ payload: unknown; currentStep: string }> {
+  const { data, error } = await supabase.rpc("research_resume_draft", {
+    p_participant_id: participantId.trim(),
+    p_resume_code: resumeCode.trim(),
+  });
+  if (error) throw error;
+  const row = data?.[0];
+  if (!row) throw new Error("Bozza non trovata.");
+  return { payload: row.payload, currentStep: row.current_step };
+}
+
+/** L'invio è idempotente: un nuovo tentativo dopo una risposta persa non duplica la sessione. */
+export async function saveProfileRemote(
+  profile: Profile,
+  resumeCode: string,
+): Promise<void> {
+  const startedAt = profile.startedAt ?? Date.now();
+  const endedAt = Math.max(profile.endedAt ?? Date.now(), startedAt);
+  const { data, error } = await supabase.rpc("research_submit_session", {
+    p_participant_id: profile.participantId,
+    p_resume_code: resumeCode,
+    p_context: profile.context,
+    p_context_custom: profile.contextCustom ?? "",
+    p_started_at: new Date(startedAt).toISOString(),
+    p_ended_at: new Date(endedAt).toISOString(),
+    p_payload: profile as unknown as Json,
+  });
+  if (error) throw error;
+  if (data !== true) throw new Error("Il database non ha confermato il salvataggio.");
 }
 
 export async function fetchProfilesRemote(password: string): Promise<Profile[]> {
@@ -54,10 +103,6 @@ export async function fetchProfilesRemote(password: string): Promise<Profile[]> 
   return (data ?? []).map((r) => rowToProfile(r as Row));
 }
 
-/**
- * Elimina definitivamente una sessione dall'archivio cloud dopo che il
- * database ha verificato la password del ricercatore.
- */
 export async function deleteProfileRemote(
   participantId: string,
   password: string,
@@ -71,4 +116,36 @@ export async function deleteProfileRemote(
     throw error;
   }
   return data ?? 0;
+}
+
+export async function fetchResearcherMaterialsRemote(
+  password: string,
+): Promise<Record<string, ResearcherMaterial>> {
+  const { data, error } = await supabase.rpc(
+    "researcher_list_session_materials",
+    { p_password: password },
+  );
+  if (error) throw error;
+  const materials: Record<string, ResearcherMaterial> = {};
+  for (const row of data ?? []) {
+    const payload = (row.payload ?? {}) as Partial<ResearcherMaterial>;
+    materials[row.participant_id] = {
+      interview: payload.interview ?? { transcript: "", annotations: [] },
+      clinicalNotes: payload.clinicalNotes ?? {},
+    };
+  }
+  return materials;
+}
+
+export async function saveResearcherMaterialRemote(
+  participantId: string,
+  material: ResearcherMaterial,
+  password: string,
+): Promise<void> {
+  const { error } = await supabase.rpc("researcher_save_session_material", {
+    p_password: password,
+    p_participant_id: participantId,
+    p_payload: material as unknown as Json,
+  });
+  if (error) throw error;
 }

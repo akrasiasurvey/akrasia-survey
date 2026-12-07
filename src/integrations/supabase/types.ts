@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      research_drafts: {
+        Row: {
+          current_step: string
+          participant_id: string
+          payload: NonNullable<Json>
+          resume_code_hash: string
+          started_at: string
+          submitted_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          current_step?: string
+          participant_id: string
+          payload: NonNullable<Json>
+          resume_code_hash: string
+          started_at?: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          current_step?: string
+          participant_id?: string
+          payload?: NonNullable<Json>
+          resume_code_hash?: string
+          started_at?: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       research_sessions: {
         Row: {
           context: string
@@ -73,14 +104,85 @@ export type Database = {
         }
         Relationships: []
       }
+      researcher_session_materials: {
+        Row: {
+          created_at: string
+          participant_id: string
+          payload: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          participant_id: string
+          payload: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          participant_id?: string
+          payload?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "researcher_session_materials_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: true
+            referencedRelation: "research_sessions"
+            referencedColumns: ["participant_id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      research_participant_id_available: {
+        Args: { p_participant_id: string; p_resume_code?: string }
+        Returns: boolean
+      }
+      research_resume_draft: {
+        Args: { p_participant_id: string; p_resume_code: string }
+        Returns: {
+          current_step: string
+          payload: Json
+          updated_at: string
+        }[]
+      }
+      research_save_draft: {
+        Args: {
+          p_current_step: string
+          p_participant_id: string
+          p_payload: Json
+          p_resume_code: string
+        }
+        Returns: string
+      }
+      research_submit_session: {
+        Args: {
+          p_context: string
+          p_context_custom: string
+          p_ended_at: string
+          p_participant_id: string
+          p_payload: Json
+          p_resume_code: string
+          p_started_at: string
+        }
+        Returns: boolean
+      }
       researcher_delete_session: {
         Args: { p_participant_id: string; p_password: string }
         Returns: number
+      }
+      researcher_list_session_materials: {
+        Args: { p_password: string }
+        Returns: {
+          participant_id: string
+          payload: Json
+          updated_at: string
+        }[]
       }
       researcher_list_sessions: {
         Args: { p_password: string }
@@ -92,6 +194,10 @@ export type Database = {
           payload: Json
           started_at: string
         }[]
+      }
+      researcher_save_session_material: {
+        Args: { p_participant_id: string; p_password: string; p_payload: Json }
+        Returns: string
       }
     }
     Enums: {

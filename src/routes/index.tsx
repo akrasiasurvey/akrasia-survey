@@ -1,7 +1,12 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useResearchStore } from "@/store/research";
 import { STEP_META, useMaxUnlockedLevel } from "@/lib/stepGating";
+import { isDraftStep, parseDraftSnapshot } from "@/lib/draft";
+import { resumeDraftRemote } from "@/lib/sessionsRepo";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{"title": "AKRASIA — Akrasia e Sé Dialogico"}, {"name": "description", "content": "Strumento per la ricerca qualitativa in psicologia sui processi decisionali akratici."}, {"property": "og:title", "content": "AKRASIA — Akrasia e Sé Dialogico"}, {"property": "og:description", "content": "Strumento per la ricerca qualitativa in psicologia sui processi decisionali akratici."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
@@ -9,15 +14,41 @@ export const Route = createFileRoute("/")({
 });
 
 function Welcome() {
+  const navigate = useNavigate();
   const participantId = useResearchStore((s) => s.participantId);
   const positions = useResearchStore((s) => s.positions);
   const sessionCompleted = useResearchStore((s) => s.sessionCompleted);
   const resetSession = useResearchStore((s) => s.resetSession);
+  const restoreDraft = useResearchStore((s) => s.restoreDraft);
   const maxUnlocked = useMaxUnlockedLevel();
   const hasPending =
     !sessionCompleted &&
     (participantId.trim().length > 0 || positions.length > 0);
   const resumeTarget = STEP_META[Math.min(maxUnlocked, STEP_META.length - 1)].to;
+  const [resumeId, setResumeId] = useState("");
+  const [resumeCode, setResumeCode] = useState("");
+  const [resuming, setResuming] = useState(false);
+  const [resumeError, setResumeError] = useState("");
+
+  async function resumeFromCloud() {
+    if (!resumeId.trim() || !resumeCode.trim() || resuming) return;
+    setResuming(true);
+    setResumeError("");
+    try {
+      const result = await resumeDraftRemote(resumeId, resumeCode);
+      restoreDraft(parseDraftSnapshot(result.payload), resumeCode.trim());
+      await navigate({
+        to: isDraftStep(result.currentStep) ? result.currentStep : "/session-info",
+      });
+    } catch (error) {
+      console.error("Ripresa della bozza non riuscita", error);
+      setResumeError(
+        "Non è stato possibile riprendere la sessione. Verifica ID, codice e connessione, quindi riprova.",
+      );
+    } finally {
+      setResuming(false);
+    }
+  }
 
   return (
     <main className="min-h-screen bg-background text-foreground">
@@ -46,11 +77,7 @@ function Welcome() {
               <Button asChild size="sm">
                 <Link to={resumeTarget}>Riprendi sessione →</Link>
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => resetSession()}
-              >
+              <Button size="sm" variant="outline" onClick={() => resetSession()}>
                 Nuova sessione
               </Button>
             </div>
@@ -58,7 +85,13 @@ function Welcome() {
         )}
 
         <div className="mt-12 grid gap-4 sm:grid-cols-2">
-          <Link to="/consent" className="group">
+          <Link
+            to="/consent"
+            className="group"
+            onClick={() => {
+              if (sessionCompleted) resetSession();
+            }}
+          >
             <div className="flex h-full flex-col justify-between rounded-lg border border-border bg-card p-6 transition-colors group-hover:border-foreground/40">
               <div>
                 <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
@@ -98,7 +131,50 @@ function Welcome() {
           </Link>
         </div>
 
-        <p className="mt-16 text-xs text-muted-foreground">
+        <section className="mt-6 rounded-lg border border-border bg-card p-5" aria-labelledby="resume-title">
+          <h2 id="resume-title" className="text-sm font-semibold">
+            Riprendi una sessione da questo o da un altro dispositivo
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            Inserisci l'ID partecipante e il codice di ripresa mostrato all'inizio del questionario.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="resume-id" className="text-xs">ID Partecipante</Label>
+              <Input
+                id="resume-id"
+                value={resumeId}
+                onChange={(event) => setResumeId(event.target.value)}
+                autoComplete="off"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="resume-secret" className="text-xs">Codice di ripresa</Label>
+              <Input
+                id="resume-secret"
+                value={resumeCode}
+                onChange={(event) => setResumeCode(event.target.value)}
+                type="password"
+                autoComplete="off"
+              />
+            </div>
+          </div>
+          {resumeError && (
+            <p role="alert" className="mt-3 text-xs leading-relaxed text-destructive">
+              {resumeError}
+            </p>
+          )}
+          <Button
+            className="mt-4"
+            variant="outline"
+            disabled={!resumeId.trim() || !resumeCode.trim() || resuming}
+            onClick={() => void resumeFromCloud()}
+          >
+            {resuming ? "Recupero in corso…" : "Recupera la bozza →"}
+          </Button>
+        </section>
+
+        <p className="mt-12 text-xs text-muted-foreground">
           I dati sono trattati in forma pseudonimizzata ai sensi del GDPR.
         </p>
       </div>

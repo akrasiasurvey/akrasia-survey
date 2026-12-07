@@ -25,6 +25,12 @@ import jsPDF from "jspdf";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { deleteProfileRemote, fetchProfilesRemote } from "@/lib/sessionsRepo";
+import { useResearcherCloudMaterials } from "@/lib/useResearcherCloudMaterials";
+import {
+  collectExportMaterials,
+  exportResearchCsv,
+  exportResearchExcel,
+} from "@/lib/researchExport";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -153,6 +159,11 @@ function Dashboard({ researcherPassword }: { researcherPassword: string }) {
   }, [liveProfile]);
 
   const [remoteProfiles, setRemoteProfiles] = useState<Profile[]>([]);
+  const completedParticipantIds = useMemo(
+    () => remoteProfiles.map((profile) => profile.participantId),
+    [remoteProfiles],
+  );
+  useResearcherCloudMaterials(researcherPassword, completedParticipantIds);
   // Identificativi rimossi in questa sessione di dashboard: servono a nascondere
   // anche le copie locali (sessione in corso / archivio su questo dispositivo).
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
@@ -517,6 +528,11 @@ function ProfileAnalysis({
     (s) => s.clinicalNotes[profile.participantId],
   ) as Partial<Record<ScenarioId, string>> | undefined;
   const displayId = pinnedId ?? hoverId;
+  const exportMaterials = collectExportMaterials(
+    { [profile.participantId]: interview ?? { transcript: "", annotations: [] } },
+    { [profile.participantId]: clinicalNotes ?? {} },
+    [profile.participantId],
+  );
   const hovered = profile.positions.find((p) => p.id === displayId);
   const hoveredValue =
     displayId != null ? profile.continuum[displayId]?.value ?? 50 : null;
@@ -552,6 +568,35 @@ function ProfileAnalysis({
             onClick={() => exportProfileJSON(profile, interview)}
           >
             Esporta JSON
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportResearchCsv(
+                [profile],
+                exportMaterials,
+                `${profile.participantId}.csv`,
+              )
+            }
+          >
+            Esporta CSV
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void exportResearchExcel(
+                [profile],
+                exportMaterials,
+                `${profile.participantId}.xlsx`,
+              ).catch((error: unknown) => {
+                console.error("Esportazione Excel non riuscita", error);
+                toast.error("Esportazione Excel non riuscita. Riprova.");
+              });
+            }}
+          >
+            Esporta Excel
           </Button>
           <Button
             size="sm"
@@ -1116,6 +1161,12 @@ function AggregateAnalysis({
   showNumbers: boolean;
 }) {
   const interviews = useResearchStore((s) => s.interviews);
+  const clinicalNotes = useResearchStore((s) => s.clinicalNotes);
+  const exportMaterials = collectExportMaterials(
+    interviews,
+    clinicalNotes,
+    profiles.map((profile) => profile.participantId),
+  );
   const n = profiles.length;
 
   // Ranking narrazioni più diffuse (totale attivazioni)
@@ -1167,6 +1218,31 @@ function AggregateAnalysis({
             onClick={() => exportAllJSON(profiles, interviews)}
           >
             Esporta database (JSON)
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              exportResearchCsv(profiles, exportMaterials, "dataset-akrasia.csv")
+            }
+          >
+            Esporta dataset (CSV)
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              void exportResearchExcel(
+                profiles,
+                exportMaterials,
+                "dataset-akrasia.xlsx",
+              ).catch((error: unknown) => {
+                console.error("Esportazione Excel non riuscita", error);
+                toast.error("Esportazione Excel non riuscita. Riprova.");
+              });
+            }}
+          >
+            Esporta dataset (Excel)
           </Button>
           <Button
             size="sm"

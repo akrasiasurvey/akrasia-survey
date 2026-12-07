@@ -46,4 +46,17 @@ describe("Avanzamento con almeno una voce, senza vincoli per sezione", () => {
     assert.equal(useResearchStore.getState().sessionCompleted, true);
     assert.deepEqual(useResearchStore.getState().archivedProfiles[0]?.positions, []);
   });
+  test("dopo il reset lo stesso browser può archiviare una seconda sessione", () => {
+    const store = useResearchStore.getState();
+    store.resetSession();
+    useResearchStore.setState({ participantId: "first", context: "home", consent: true, archivedProfiles: [] });
+    useResearchStore.getState().archiveAndComplete();
+    useResearchStore.getState().resetSession();
+    useResearchStore.setState({ participantId: "second", context: "home", consent: true });
+    useResearchStore.getState().archiveAndComplete();
+    const state = useResearchStore.getState();
+    assert.equal(state.sessionCompleted, true);
+    assert.deepEqual(state.archivedProfiles.map((p) => p.participantId).sort(), ["first", "second"]);
+    assert.equal(state.resumeCode, "");
+  });
 });

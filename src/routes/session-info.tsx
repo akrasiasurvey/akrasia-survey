@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,6 +8,12 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ProgressSteps } from "@/components/ProgressSteps";
 import { useResearchStore, type Context } from "@/store/research";
 import { StepGate } from "@/lib/stepGating";
+import { generateResumeCode, getDraftSnapshot } from "@/lib/draft";
+import {
+  checkParticipantIdAvailable,
+  saveDraftRemote,
+} from "@/lib/sessionsRepo";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/session-info")({
   head: () => ({ meta: [{"title": "Informazioni della sessione — AKRASIA"}, {"name": "description", "content": "Informazioni iniziali per contestualizzare la sessione di ricerca sul Sé Dialogico."}, {"property": "og:title", "content": "Informazioni della sessione — AKRASIA"}, {"property": "og:description", "content": "Informazioni iniziali per contestualizzare la sessione di ricerca sul Sé Dialogico."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
@@ -27,35 +34,91 @@ const CONTEXTS: { value: Context; label: string }[] = [
   { value: "other", label: "Altro / Personalizzato (specifica qui sotto)" },
 ];
 
+type Availability = "idle" | "checking" | "available" | "taken" | "error";
+
 function SessionInfo() {
   const navigate = useNavigate();
   const {
     participantId,
+    resumeCode,
     setParticipantId,
+    setResumeCode,
     context,
     setContext,
     contextCustom,
     setContextCustom,
     startSession,
   } = useResearchStore();
-  const archivedProfiles = useResearchStore((s) => s.archivedProfiles);
-
+  const [availability, setAvailability] = useState<Availability>("idle");
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState("");
   const trimmedId = participantId.trim();
-  const usernameTaken =
-    trimmedId.length > 0 &&
-    archivedProfiles
-      .map((p) => p.participantId)
-      .some((n) => n.trim().toLowerCase() === trimmedId.toLowerCase());
 
+  useEffect(() => {
+    if (!resumeCode) setResumeCode(generateResumeCode());
+  }, [resumeCode, setResumeCode]);
+
+  useEffect(() => {
+    if (!trimmedId || !resumeCode) {
+      setAvailability("idle");
+      return;
+    }
+    setAvailability("checking");
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      void checkParticipantIdAvailable(trimmedId, resumeCode)
+        .then((available) => {
+          if (alive) setAvailability(available ? "available" : "taken");
+        })
+        .catch((error: unknown) => {
+          console.error("Verifica ID partecipante non riuscita", error);
+          if (alive) setAvailability("error");
+        });
+    }, 450);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [trimmedId, resumeCode]);
+
+  const validContext =
+    context !== "" && (context !== "other" || contextCustom.trim().length > 0);
   const canProceed =
     trimmedId.length > 0 &&
-    !usernameTaken &&
-    context !== "" &&
-    (context !== "other" || contextCustom.trim().length > 0);
+    availability === "available" &&
+    validContext &&
+    !starting;
 
-  function submit() {
-    startSession();
-    navigate({ to: "/step1" });
+  async function copyResumeCode() {
+    try {
+      await navigator.clipboard.writeText(resumeCode);
+      toast.success("Codice di ripresa copiato.");
+    } catch {
+      toast.error("Seleziona e copia manualmente il codice di ripresa.");
+    }
+  }
+
+  async function submit() {
+    if (!canProceed) return;
+    setStarting(true);
+    setStartError("");
+    try {
+      const stillAvailable = await checkParticipantIdAvailable(trimmedId, resumeCode);
+      if (!stillAvailable) {
+        setAvailability("taken");
+        return;
+      }
+      startSession();
+      await saveDraftRemote(getDraftSnapshot(), resumeCode, "/step1");
+      await navigate({ to: "/step1" });
+    } catch (error) {
+      console.error("Avvio della bozza cloud non riuscito", error);
+      setStartError(
+        "Non è stato possibile attivare il salvataggio cloud. Controlla la connessione e riprova: le informazioni inserite non sono andate perse.",
+      );
+    } finally {
+      setStarting(false);
+    }
   }
 
   return (
@@ -81,26 +144,58 @@ function SessionInfo() {
             <Input
               id="pid"
               value={participantId}
-              onChange={(e) => setParticipantId(e.target.value)}
+              onChange={(e) => {
+                setParticipantId(e.target.value);
+                setStartError("");
+              }}
               placeholder="es. P-A472"
               className={
-                usernameTaken
+                availability === "taken"
                   ? "max-w-xs border-destructive focus-visible:ring-destructive"
                   : "max-w-xs"
               }
-              aria-invalid={usernameTaken || undefined}
+              aria-invalid={availability === "taken" || undefined}
+              autoComplete="off"
             />
-            {usernameTaken && (
-              <p
-                role="alert"
-                className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-              >
-                Username già in uso. Scegline uno diverso per garantire
-                l'identificazione univoca del profilo.
+            {availability === "taken" && (
+              <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+                ID già utilizzato. Scegline uno diverso oppure riprendi la sessione dalla home con il relativo codice.
+              </p>
+            )}
+            {availability === "checking" && (
+              <p className="text-xs text-muted-foreground">Verifica dell'ID nel database…</p>
+            )}
+            {availability === "available" && (
+              <p className="text-xs text-muted-foreground">ID disponibile.</p>
+            )}
+            {availability === "error" && (
+              <p role="alert" className="text-xs text-destructive">
+                Verifica non disponibile. Controlla la connessione prima di proseguire.
               </p>
             )}
             <p className="text-xs text-muted-foreground">
               Codice alfanumerico pseudonimo assegnato per questa sessione.
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-border bg-muted/40 p-4">
+            <Label htmlFor="resume-code" className="text-xs uppercase tracking-widest">
+              Codice di ripresa
+            </Label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Input
+                id="resume-code"
+                value={resumeCode}
+                readOnly
+                className="min-w-0 flex-1 font-mono text-sm"
+                aria-describedby="resume-code-help"
+              />
+              <Button type="button" variant="outline" onClick={copyResumeCode}>
+                Copia
+              </Button>
+            </div>
+            <p id="resume-code-help" className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              Conservalo insieme all'ID: ti permette di riprendere questa bozza da un altro dispositivo. Non condividerlo con altre persone.
             </p>
           </div>
 
@@ -142,12 +237,18 @@ function SessionInfo() {
           </div>
         </div>
 
+        {startError && (
+          <p role="alert" className="mt-6 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            {startError}
+          </p>
+        )}
+
         <div className="mt-10 flex items-center justify-between">
           <Button variant="ghost" asChild>
             <Link to="/consent">← Indietro</Link>
           </Button>
-          <Button disabled={!canProceed} onClick={submit}>
-            Inizia il Test →
+          <Button disabled={!canProceed} onClick={() => void submit()}>
+            {starting ? "Attivazione salvataggio…" : startError ? "Riprova →" : "Inizia il Test →"}
           </Button>
         </div>
       </div>

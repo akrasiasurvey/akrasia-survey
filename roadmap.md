@@ -7,4 +7,10 @@
 - [x] Rimosso il motore diagnostico a colori da dashboard, PDF ed export.
 - [x] Corretto il checkbox del consenso che non si attivava (doppio toggle del label).
 - [x] Verifiche: 7 test superati, flusso completo e dashboard provati nel browser, nessun emoji residuo.
-- [ ] Sincronizzazione GitHub: non verificabile dagli strumenti disponibili; gestita dal collegamento GitHub di Lovable.
+- [ ] Conferma d'invio solo dopo salvataggio cloud, con errore persistente e nuovo tentativo.
+- [ ] Bozza cloud a ogni passaggio e ripresa su altro dispositivo tramite codice segreto.
+- [ ] Controllo sicuro dell'unicità dell'ID partecipante sul database.
+- [ ] Correzione dell'avvio di più sessioni sullo stesso browser senza perdere i dati locali.
+- [ ] Esportazioni CSV ed Excel di profili, sessioni e risposte.
+- [ ] Note, trascrizioni e annotazioni del ricercatore salvate nel cloud con accesso protetto.
+- [ ] Test end-to-end nella preview e controllo del deploy GitHub Pages dopo la sincronizzazione.
