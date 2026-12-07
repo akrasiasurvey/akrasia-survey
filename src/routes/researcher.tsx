@@ -44,20 +44,28 @@ export const Route = createFileRoute("/researcher")({
 
 function Researcher() {
   const [pw, setPw] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
+  const [accessPassword, setAccessPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(false);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (pw === "ricerca2026") {
-      setUnlocked(true);
+    if (!pw || submitting) return;
+    setSubmitting(true);
+    try {
+      // L'accesso è concesso soltanto dopo la verifica lato database.
+      await fetchProfilesRemote(pw);
+      setAccessPassword(pw);
       setError(false);
-    } else {
+    } catch (err) {
+      console.error("Accesso all'archivio non riuscito", err);
       setError(true);
+    } finally {
+      setSubmitting(false);
     }
   }
 
-  if (unlocked) return <Dashboard />;
+  if (accessPassword) return <Dashboard researcherPassword={accessPassword} />;
 
   return (
     <main className="min-h-screen bg-background">
@@ -85,11 +93,17 @@ function Researcher() {
               autoFocus
             />
             {error && (
-              <p className="text-xs text-destructive">Password non valida.</p>
+              <p className="text-xs text-destructive">
+                Accesso non riuscito. Verifica la password e riprova.
+              </p>
             )}
           </div>
-          <Button type="submit" className="w-full">
-            Accedi
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={submitting || pw.length === 0}
+          >
+            {submitting ? "Verifica…" : "Accedi"}
           </Button>
         </form>
       </div>
@@ -97,7 +111,7 @@ function Researcher() {
   );
 }
 
-function Dashboard() {
+function Dashboard({ researcherPassword }: { researcherPassword: string }) {
   const store = useResearchStore();
 
   const liveProfile: { profile: Profile; inProgress: boolean } | null = useMemo(() => {
@@ -146,7 +160,7 @@ function Dashboard() {
   // Archivio permanente condiviso: tutte le sessioni inviate dai partecipanti.
   useEffect(() => {
     let alive = true;
-    fetchProfilesRemote()
+    fetchProfilesRemote(researcherPassword)
       .then((rows) => {
         if (alive) setRemoteProfiles(rows);
       })
@@ -154,7 +168,7 @@ function Dashboard() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [researcherPassword]);
 
   const profiles: Profile[] = useMemo(() => {
     const seen = new Set<string>();
@@ -218,7 +232,9 @@ function Dashboard() {
     setDeleting(true);
     try {
       // La rimozione dalla UI avviene solo dopo la conferma dal database cloud.
-      if (!target.demo) await deleteProfileRemote(target.participantId);
+      if (!target.demo) {
+        await deleteProfileRemote(target.participantId, researcherPassword);
+      }
       setRemoteProfiles((rows) =>
         rows.filter((r) => r.participantId !== target.participantId),
       );

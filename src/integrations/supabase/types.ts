@@ -51,12 +51,48 @@ export type Database = {
         }
         Relationships: []
       }
+      researcher_credentials: {
+        Row: {
+          created_at: string
+          id: boolean
+          password_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: boolean
+          password_hash: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          password_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      researcher_delete_session: {
+        Args: { p_participant_id: string; p_password: string }
+        Returns: number
+      }
+      researcher_list_sessions: {
+        Args: { p_password: string }
+        Returns: {
+          context: string
+          context_custom: string
+          ended_at: string
+          participant_id: string
+          payload: Json
+          started_at: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

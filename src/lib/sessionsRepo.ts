@@ -46,28 +46,29 @@ export async function saveProfileRemote(profile: Profile): Promise<void> {
   if (error && error.code !== "23505") throw error;
 }
 
-export async function fetchProfilesRemote(): Promise<Profile[]> {
-  const { data, error } = await supabase
-    .from("research_sessions")
-    .select("participant_id, context, context_custom, started_at, ended_at, payload")
-    .order("started_at", { ascending: false });
+export async function fetchProfilesRemote(password: string): Promise<Profile[]> {
+  const { data, error } = await supabase.rpc("researcher_list_sessions", {
+    p_password: password,
+  });
   if (error) throw error;
   return (data ?? []).map((r) => rowToProfile(r as Row));
 }
 
 /**
- * Elimina definitivamente una sessione dall'archivio cloud.
- * Restituisce il numero di righe effettivamente rimosse dal database.
+ * Elimina definitivamente una sessione dall'archivio cloud dopo che il
+ * database ha verificato la password del ricercatore.
  */
-export async function deleteProfileRemote(participantId: string): Promise<number> {
-  const { data, error } = await supabase
-    .from("research_sessions")
-    .delete()
-    .eq("participant_id", participantId)
-    .select("participant_id");
+export async function deleteProfileRemote(
+  participantId: string,
+  password: string,
+): Promise<number> {
+  const { data, error } = await supabase.rpc("researcher_delete_session", {
+    p_password: password,
+    p_participant_id: participantId,
+  });
   if (error) {
     console.error("[sessionsRepo] delete fallita", error);
     throw error;
   }
-  return data?.length ?? 0;
+  return data ?? 0;
 }
