@@ -39,7 +39,7 @@ export async function saveProfileRemote(profile: Profile): Promise<void> {
     context_custom: profile.contextCustom ?? "",
     started_at: new Date(startedAt).toISOString(),
     ended_at: new Date(Math.max(endedAt, startedAt)).toISOString(),
-    payload: profile as unknown as Json,
+    payload: profile as unknown as NonNullable<Json>,
   });
   // 23505 = sessione già inviata con lo stesso identificativo: non è un errore
   // bloccante per il partecipante.
