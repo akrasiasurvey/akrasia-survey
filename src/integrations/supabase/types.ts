@@ -22,10 +22,11 @@ export type Database = {
           ended_at: string
           id: string
           participant_id: string
-          payload: Json
+          payload: NonNullable<Json>
           started_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           context: string
           context_custom?: string
@@ -33,7 +34,7 @@ export type Database = {
           ended_at: string
           id?: string
           participant_id: string
-          payload: Json
+          payload: NonNullable<Json>
           started_at: string
           updated_at?: string
         }
@@ -44,7 +45,7 @@ export type Database = {
           ended_at?: string
           id?: string
           participant_id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           started_at?: string
           updated_at?: string
         }
