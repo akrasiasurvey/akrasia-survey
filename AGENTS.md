@@ -13,3 +13,4 @@
 - Preserve empty-map compatibility in archival and downstream data handling; enforce entry prerequisites through the shared step-gating logic so header navigation cannot bypass them.
 - Use opt-in display label fitting in the shared SelfGraph for participant value maps; preserve original labels in stored research data and other graph views.
 - Keep Step 1 map selection and label wrapping opt-in through SelfGraph's voiceMap prop and local UI state, so research data and other graph views remain unchanged.
+- Keep participant drafts, final submissions, and researcher materials behind code/password-verified database functions, and never place resume codes in research payloads; static GitHub Pages has no server boundary and direct table reads stay disabled.

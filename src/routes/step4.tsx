@@ -77,6 +77,7 @@ function Step3() {
       }
       await saveDraftRemote(getDraftSnapshot(), state.resumeCode, "/step4");
       await saveProfileRemote(profile, state.resumeCode);
+      toast.dismiss("session-submit-error");
       archiveAndComplete();
       await navigate({ to: "/grazie", replace: true });
     } catch (err) {
@@ -84,7 +85,9 @@ function Step3() {
       setSubmitError(
         "Invio non riuscito. Le risposte sono ancora in questa pagina e nella bozza locale: controlla la connessione e premi Riprova. Non chiudere questa pagina finché non compare la conferma.",
       );
-      toast.error("Il database non ha confermato l'invio. Puoi riprovare.");
+      toast.error("Il database non ha confermato l'invio. Puoi riprovare.", {
+        id: "session-submit-error",
+      });
     } finally {
       setSubmitting(false);
     }

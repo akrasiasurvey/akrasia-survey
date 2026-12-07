@@ -7,10 +7,11 @@
 - [x] Rimosso il motore diagnostico a colori da dashboard, PDF ed export.
 - [x] Corretto il checkbox del consenso che non si attivava (doppio toggle del label).
 - [x] Verifiche: 7 test superati, flusso completo e dashboard provati nel browser, nessun emoji residuo.
-- [ ] Conferma d'invio solo dopo salvataggio cloud, con errore persistente e nuovo tentativo.
-- [ ] Bozza cloud a ogni passaggio e ripresa su altro dispositivo tramite codice segreto.
-- [ ] Controllo sicuro dell'unicità dell'ID partecipante sul database.
-- [ ] Correzione dell'avvio di più sessioni sullo stesso browser senza perdere i dati locali.
-- [ ] Esportazioni CSV ed Excel di profili, sessioni e risposte.
-- [ ] Note, trascrizioni e annotazioni del ricercatore salvate nel cloud con accesso protetto.
-- [ ] Test end-to-end nella preview e controllo del deploy GitHub Pages dopo la sincronizzazione.
+- [x] Conferma d'invio solo dopo salvataggio cloud, con errore persistente e nuovo tentativo verificato nel browser.
+- [x] Bozza cloud a ogni passaggio e ripresa su altro dispositivo tramite codice segreto verificata in un browser pulito.
+- [x] Controllo sicuro dell'unicità dell'ID partecipante sul database.
+- [x] Correzione dell'avvio di più sessioni sullo stesso browser senza perdere i dati locali.
+- [x] Esportazioni CSV ed Excel di profili, sessioni e risposte; file scaricati e contenuto verificato.
+- [x] Note, trascrizioni e annotazioni del ricercatore salvate nel cloud con accesso protetto e lette da un secondo browser.
+- [x] Test end-to-end nella preview completato; dati di prova eliminati.
+- [x] Deploy GitHub Pages verificato con bozza, ripresa, invio reale, dashboard ed eliminazione del dato di prova; corretto anche il percorso del favicon per il deploy successivo.
