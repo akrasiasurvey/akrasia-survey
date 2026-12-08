@@ -4,7 +4,7 @@ import { getMaxUnlockedLevel, STEP_META } from "./stepGating";
 import { DIMENSIONS, useResearchStore } from "../store/research";
 
 const session = {
-  consent: true, participantId: "test", context: "home", contextCustom: "",
+  consent: true, participantId: "test", draftParticipantId: "test", context: "home", contextCustom: "",
   positions: [], continuumTouched: [], narrativesSeen: 0,
 };
 
@@ -38,6 +38,24 @@ describe("Avanzamento con almeno una voce, senza vincoli per sezione", () => {
     assert.ok(first);
     useResearchStore.getState().updatePositionDimension(first.id, "centrale");
     assert.equal(useResearchStore.getState().positions[0]?.radius, 42);
+  });
+  test("senza conferma dell'ID in Info Sessione i passaggi successivi restano bloccati", () => {
+    assert.equal(getMaxUnlockedLevel({ ...session, draftParticipantId: "" }), 1);
+    assert.equal(getMaxUnlockedLevel({ ...session, participantId: "test-2" }), 1);
+    assert.equal(getMaxUnlockedLevel({ ...session, participantId: " test " }), 3);
+  });
+  test("dopo la conferma l'ID non può più cambiare; una nuova sessione lo sblocca", () => {
+    const store = useResearchStore.getState();
+    store.resetSession();
+    store.setParticipantId("part_00");
+    useResearchStore.getState().confirmDraftParticipantId();
+    useResearchStore.getState().setParticipantId("part_01");
+    assert.equal(useResearchStore.getState().participantId, "part_00");
+    assert.equal(useResearchStore.getState().draftParticipantId, "part_00");
+    useResearchStore.getState().resetSession();
+    useResearchStore.getState().setParticipantId("altro");
+    assert.equal(useResearchStore.getState().participantId, "altro");
+    useResearchStore.getState().resetSession();
   });
   test("le domande sociodemografiche sono facoltative: Info Sessione sblocca sezione e Step 1", () => {
     assert.equal(getMaxUnlockedLevel({ ...session, participantId: "" }), 1);

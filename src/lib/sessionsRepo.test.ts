@@ -10,7 +10,7 @@ import {
   saveProfileRemote,
   saveResearcherMaterialRemote,
 } from "./sessionsRepo";
-import { getCurrentProfile, getDraftSnapshot, parseDraftSnapshot } from "./draft";
+import { getCurrentProfile, getDraftSnapshot, parseDraftSnapshot, shouldSyncDraft } from "./draft";
 import { useResearchStore } from "../store/research";
 import type { DraftSnapshot, Profile, ResearcherMaterial } from "../store/research";
 
@@ -168,6 +168,25 @@ describe("Contenuto della bozza locale", () => {
     useResearchStore.getState().setSociodemographicAnswer("dependents", "Due");
     assert.equal(getDraftSnapshot().sociodemographic_data.dependents, "Due");
     assert.equal(getCurrentProfile()?.sociodemographic_data?.dependents, "Due");
+    useResearchStore.getState().resetSession();
+  });
+  test("digitare l'ID non sincronizza alcuna bozza: serve la conferma con Continua", () => {
+    const typing = { consent: true, context: "home", resumeCode: "AKR-ABCDE-FGHJK-LMNPQ", sessionCompleted: false, draftParticipantId: "" };
+    for (const partial of ["p", "part", "part_", "part_00"]) {
+      assert.equal(shouldSyncDraft({ ...typing, participantId: partial }, "/session-info"), false);
+      assert.equal(shouldSyncDraft({ ...typing, participantId: partial }, "/step1"), false);
+    }
+    const confirmed = { ...typing, participantId: "part_00", draftParticipantId: "part_00" };
+    assert.equal(shouldSyncDraft(confirmed, "/session-info"), true);
+    assert.equal(shouldSyncDraft(confirmed, "/sociodemographic"), true);
+    assert.equal(shouldSyncDraft({ ...confirmed, participantId: "part_01" }, "/step1"), false);
+    assert.equal(shouldSyncDraft({ ...confirmed, sessionCompleted: true }, "/step4"), false);
+  });
+  test("l'ID confermato non entra nel payload e la ripresa dal cloud lo conferma", () => {
+    assert.equal("draftParticipantId" in getDraftSnapshot(), false);
+    useResearchStore.getState().resetSession();
+    useResearchStore.getState().restoreDraft(parseDraftSnapshot(draft), "AKR-ABCDE-FGHJK-LMNPQ");
+    assert.equal(useResearchStore.getState().draftParticipantId, "participant-test");
     useResearchStore.getState().resetSession();
   });
   test("il codice di ripresa non entra nel questionario serializzato", () => {

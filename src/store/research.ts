@@ -186,6 +186,8 @@ export const SCENARIOS: readonly ScenarioDef[] = [
 interface ResearchState {
   consent: boolean;
   participantId: string;
+  /** ID per cui la bozza cloud è stata creata con "Continua" o ripresa: finché è vuoto non viene salvata alcuna bozza. */
+  draftParticipantId: string;
   resumeCode: string;
   context: Context | "";
   contextCustom: string;
@@ -206,6 +208,7 @@ interface ResearchState {
   setConsent: (v: boolean) => void;
   setParticipantId: (v: string) => void;
   setResumeCode: (v: string) => void;
+  confirmDraftParticipantId: () => void;
   restoreDraft: (draft: DraftSnapshot, resumeCode: string) => void;
   mergeResearcherMaterial: (
     participantId: string,
@@ -363,6 +366,7 @@ export const useResearchStore = create<ResearchState>()(
     (set, get) => ({
   consent: false,
   participantId: "",
+  draftParticipantId: "",
   resumeCode: "",
   context: "",
   contextCustom: "",
@@ -385,11 +389,16 @@ export const useResearchStore = create<ResearchState>()(
   narrativesSeen: 0,
   narrativeOrder: [],
   setConsent: (v) => set({ consent: v }),
-  setParticipantId: (v) => set({ participantId: v }),
+  // Dopo la conferma l'ID resta bloccato: una modifica creerebbe una seconda bozza.
+  setParticipantId: (v) =>
+    set((s) => (s.draftParticipantId ? {} : { participantId: v })),
   setResumeCode: (v) => set({ resumeCode: v }),
+  confirmDraftParticipantId: () =>
+    set((s) => ({ draftParticipantId: s.participantId.trim() })),
   restoreDraft: (draft, resumeCode) =>
     set({
       ...draft,
+      draftParticipantId: draft.participantId.trim(),
       resumeCode,
       sessionCompleted: false,
     }),
@@ -456,6 +465,7 @@ export const useResearchStore = create<ResearchState>()(
     set(() => ({
       consent: false,
       participantId: "",
+      draftParticipantId: "",
       resumeCode: "",
       context: "",
       contextCustom: "",
@@ -675,7 +685,7 @@ export const useResearchStore = create<ResearchState>()(
       storage: createJSONStorage(() =>
         typeof window !== "undefined" ? window.localStorage : noopStorage,
       ),
-      version: 4,
+      version: 5,
       migrate: (persisted) => {
         // Migrazione non distruttiva: conserva le risposte compatibili e
         // completa soltanto i campi assenti nelle versioni precedenti.
@@ -686,6 +696,14 @@ export const useResearchStore = create<ResearchState>()(
         return {
           ...s,
           resumeCode: typeof s.resumeCode === "string" ? s.resumeCode : "",
+          // Sessioni avviate prima del blocco dell'ID: la bozza esiste già se la
+          // compilazione era stata avviata (startedAt impostato da "Continua").
+          draftParticipantId:
+            typeof s.draftParticipantId === "string"
+              ? s.draftParticipantId
+              : typeof s.startedAt === "number" && typeof s.participantId === "string"
+                ? s.participantId.trim()
+                : "",
           narrativeColonization: s.narrativeColonization ?? {},
           narrativesSeen:
             typeof s.narrativesSeen === "number" ? s.narrativesSeen : 0,

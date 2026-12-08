@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { getDraftSnapshot, isDraftStep } from "@/lib/draft";
+import { getDraftSnapshot, shouldSyncDraft } from "@/lib/draft";
 import { saveDraftRemote } from "@/lib/sessionsRepo";
 import { useResearchStore } from "@/store/research";
 
@@ -15,16 +15,7 @@ export function CloudDraftSync() {
     const routePath = pathname.startsWith(basePath) && basePath !== "/"
       ? `/${pathname.slice(basePath.length)}`
       : pathname;
-    if (
-      !isDraftStep(routePath) ||
-      !state.consent ||
-      !state.participantId.trim() ||
-      !state.context ||
-      !state.resumeCode ||
-      state.sessionCompleted
-    ) {
-      return;
-    }
+    if (!shouldSyncDraft(state, routePath)) return;
 
     const timer = window.setTimeout(() => {
       void saveDraftRemote(getDraftSnapshot(), state.resumeCode, routePath)

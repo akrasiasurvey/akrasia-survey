@@ -16,11 +16,12 @@ export const STEP_META = [
 export type StepPath = (typeof STEP_META)[number]["to"];
 
 export function getMaxUnlockedLevel({
-  consent, participantId, context, contextCustom, positions, continuumTouched,
-  narrativesSeen,
+  consent, participantId, draftParticipantId, context, contextCustom, positions,
+  continuumTouched, narrativesSeen,
 }: {
   consent: boolean;
   participantId: string;
+  draftParticipantId: string;
   context: string;
   contextCustom: string;
   positions: { id: string }[];
@@ -29,6 +30,9 @@ export function getMaxUnlockedLevel({
 }): number {
   if (!consent) return 0;
   if (!participantId.trim() || !context || (context === "other" && !contextCustom.trim())) return 1;
+  // L'ID va confermato con "Continua" in Info Sessione: è lì che nasce l'unica
+  // bozza cloud, quindi l'intestazione non può saltare quel passaggio.
+  if (draftParticipantId !== participantId.trim()) return 1;
   // Le domande sociodemografiche (livello 2) sono tutte facoltative: completata
   // Info Sessione si sbloccano insieme allo Step 1 (livello 3).
   if (positions.length === 0) return 3;
@@ -40,13 +44,14 @@ export function getMaxUnlockedLevel({
 export function useMaxUnlockedLevel(): number {
   const consent = useResearchStore((s) => s.consent);
   const participantId = useResearchStore((s) => s.participantId);
+  const draftParticipantId = useResearchStore((s) => s.draftParticipantId ?? "");
   const context = useResearchStore((s) => s.context);
   const contextCustom = useResearchStore((s) => s.contextCustom);
   const positions = useResearchStore((s) => s.positions);
   const continuumTouched = useResearchStore((s) => s.continuumTouched);
   const narrativesSeen = useResearchStore((s) => s.narrativesSeen ?? 0);
 
-  return getMaxUnlockedLevel({ consent, participantId, context, contextCustom,
+  return getMaxUnlockedLevel({ consent, participantId, draftParticipantId, context, contextCustom,
     positions, continuumTouched, narrativesSeen });
 }
 

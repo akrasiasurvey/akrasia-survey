@@ -40,6 +40,8 @@ function SessionInfo() {
   const navigate = useNavigate();
   const {
     participantId,
+    draftParticipantId,
+    confirmDraftParticipantId,
     resumeCode,
     setParticipantId,
     setResumeCode,
@@ -53,6 +55,7 @@ function SessionInfo() {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState("");
   const trimmedId = participantId.trim();
+  const idLocked = draftParticipantId !== "";
 
   useEffect(() => {
     if (!resumeCode) setResumeCode(generateResumeCode());
@@ -110,6 +113,7 @@ function SessionInfo() {
       }
       startSession();
       await saveDraftRemote(getDraftSnapshot(), resumeCode, "/sociodemographic");
+      confirmDraftParticipantId();
       await navigate({ to: "/sociodemographic" });
     } catch (error) {
       console.error("Avvio della bozza cloud non riuscito", error);
@@ -156,16 +160,23 @@ function SessionInfo() {
               }
               aria-invalid={availability === "taken" || undefined}
               autoComplete="off"
+              readOnly={idLocked}
+              aria-describedby={idLocked ? "pid-locked" : undefined}
             />
+            {idLocked && (
+              <p id="pid-locked" className="text-xs text-muted-foreground">
+                ID confermato: non è più modificabile. Per usarne uno diverso avvia una nuova sessione dalla pagina iniziale.
+              </p>
+            )}
             {availability === "taken" && (
               <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
                 ID già utilizzato. Scegline uno diverso oppure riprendi la sessione dalla home con il relativo codice.
               </p>
             )}
-            {availability === "checking" && (
+            {availability === "checking" && !idLocked && (
               <p className="text-xs text-muted-foreground">Verifica dell'ID nel database…</p>
             )}
-            {availability === "available" && (
+            {availability === "available" && !idLocked && (
               <p className="text-xs text-muted-foreground">ID disponibile.</p>
             )}
             {availability === "error" && (

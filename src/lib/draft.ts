@@ -47,6 +47,33 @@ export function resolveResumeStep(currentStep: string, payload: unknown): string
     : currentStep;
 }
 
+/**
+ * La bozza viene sincronizzata soltanto per l'ID confermato con "Continua" in
+ * Info Sessione (o ripreso dal cloud): la digitazione dell'ID non crea bozze.
+ */
+export function shouldSyncDraft(
+  state: {
+    consent: boolean;
+    participantId: string;
+    draftParticipantId: string;
+    context: string;
+    resumeCode: string;
+    sessionCompleted: boolean;
+  },
+  routePath: string,
+): boolean {
+  const id = state.participantId.trim();
+  return (
+    isDraftStep(routePath) &&
+    state.consent &&
+    id.length > 0 &&
+    state.draftParticipantId === id &&
+    Boolean(state.context) &&
+    Boolean(state.resumeCode) &&
+    !state.sessionCompleted
+  );
+}
+
 /** Codice segreto ad alta entropia: non viene mai incluso nel payload salvato. */
 export function generateResumeCode(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
