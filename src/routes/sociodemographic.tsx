@@ -2,7 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ProgressSteps } from "@/components/ProgressSteps";
 import { useResearchStore } from "@/store/research";
 import { StepGate } from "@/lib/stepGating";
@@ -95,25 +101,21 @@ function Sociodemographic() {
                     </button>
                   )}
                 </div>
-                <RadioGroup
+                <Select
                   value={value}
                   onValueChange={(v) => setAnswer(question.key, v)}
-                  aria-labelledby={labelId}
-                  className="space-y-2"
                 >
-                  {question.options.map((option, index) => (
-                    <label
-                      key={option}
-                      className="flex cursor-pointer items-center gap-3 rounded-md border border-border bg-card px-4 py-3 text-sm transition-colors hover:border-foreground/40 has-[[data-state=checked]]:border-foreground"
-                    >
-                      <RadioGroupItem
-                        value={option}
-                        id={`socio-${question.key}-${index}`}
-                      />
-                      <span>{option}</span>
-                    </label>
-                  ))}
-                </RadioGroup>
+                  <SelectTrigger aria-labelledby={labelId} className="w-full">
+                    <SelectValue placeholder="Seleziona un'opzione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {question.options.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             );
           })}
