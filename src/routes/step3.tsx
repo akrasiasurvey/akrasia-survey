@@ -17,7 +17,7 @@ import {
 export const Route = createFileRoute("/step3")({
   head: () => ({ meta: [{"title": "Valutazione delle Narrazioni — AKRASIA"}, {"name": "description", "content": "Valutazione delle dieci affermazioni culturali e della loro influenza sulle voci del Sé."}, {"property": "og:title", "content": "Valutazione delle Narrazioni — AKRASIA"}, {"property": "og:description", "content": "Valutazione delle dieci affermazioni culturali e della loro influenza sulle voci del Sé."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: () => (
-    <StepGate level={4}>
+    <StepGate level={5}>
       <Step3 />
     </StepGate>
   ),
@@ -86,7 +86,7 @@ function Step3() {
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <ProgressSteps current={4} />
+      <ProgressSteps current={5} />
       <div className="mx-auto max-w-6xl px-6 py-10">
         <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
           STEP 3 DI 4

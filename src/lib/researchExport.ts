@@ -7,6 +7,7 @@ import {
   type Profile,
   type ResearcherMaterial,
 } from "@/store/research";
+import { SOCIODEMOGRAPHIC_QUESTIONS } from "@/lib/sociodemographic";
 
 export type ExportMaterials = Record<string, ResearcherMaterial>;
 export type TableRows = (string | number)[][];
@@ -49,6 +50,7 @@ export function buildSessionTable(
     [
       "ID Partecipante",
       "Contesto",
+      ...SOCIODEMOGRAPHIC_QUESTIONS.map((question) => question.title),
       "Inizio",
       "Fine",
       "Durata (minuti)",
@@ -73,6 +75,9 @@ export function buildSessionTable(
       return [
         profile.participantId,
         contextLabel(profile.context, profile.contextCustom),
+        ...SOCIODEMOGRAPHIC_QUESTIONS.map(
+          (question) => profile.sociodemographic_data?.[question.key] ?? "",
+        ),
         iso(profile.startedAt),
         iso(endedAt),
         Math.max(0, Math.round((endedAt - profile.startedAt) / 60000)),

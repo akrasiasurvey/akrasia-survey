@@ -87,7 +87,7 @@ export function ProgressSteps({ current }: { current: number }) {
             </p>
             <h2 className="mt-4 font-serif text-3xl font-medium">Attenzione</h2>
             <p className="mt-6 text-base leading-relaxed text-foreground/90">
-              {maxUnlocked === 4
+              {maxUnlocked === 5
                 ? "Per accedere allo Step 4 è necessario aver preso visione di tutte le affermazioni presenti nello Step 3."
                 : "Non è possibile accedere a questa sezione prima di aver completato le informazioni e le risposte dello step precedente."}
             </p>

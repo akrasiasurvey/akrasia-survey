@@ -1,5 +1,10 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import {
+  emptySociodemographicData,
+  type SociodemographicData,
+  type SociodemographicKey,
+} from "@/lib/sociodemographic";
 
 export type Belonging = "internal" | "external";
 
@@ -184,6 +189,7 @@ interface ResearchState {
   resumeCode: string;
   context: Context | "";
   contextCustom: string;
+  sociodemographic_data: SociodemographicData;
   startedAt: number | null;
   endedAt: number | null;
   positions: IPosition[];
@@ -207,6 +213,7 @@ interface ResearchState {
   ) => void;
   setContext: (v: Context) => void;
   setContextCustom: (v: string) => void;
+  setSociodemographicAnswer: (key: SociodemographicKey, value: string) => void;
   startSession: () => void;
   endSession: () => void;
   archiveAndComplete: () => void;
@@ -257,6 +264,7 @@ export interface DraftSnapshot {
   participantId: string;
   context: Context | "";
   contextCustom: string;
+  sociodemographic_data: SociodemographicData;
   startedAt: number | null;
   endedAt: number | null;
   positions: IPosition[];
@@ -277,6 +285,8 @@ export interface Profile {
   participantId: string;
   context: Context;
   contextCustom?: string;
+  /** Assente nelle sessioni raccolte prima dell'introduzione della sezione. */
+  sociodemographic_data?: SociodemographicData;
   startedAt: number;
   endedAt?: number;
   positions: IPosition[];
@@ -356,6 +366,7 @@ export const useResearchStore = create<ResearchState>()(
   resumeCode: "",
   context: "",
   contextCustom: "",
+  sociodemographic_data: emptySociodemographicData(),
   startedAt: null,
   endedAt: null,
   positions: [],
@@ -395,6 +406,10 @@ export const useResearchStore = create<ResearchState>()(
     })),
   setContext: (v) => set({ context: v }),
   setContextCustom: (v) => set({ contextCustom: v }),
+  setSociodemographicAnswer: (key, value) =>
+    set((s) => ({
+      sociodemographic_data: { ...s.sociodemographic_data, [key]: value },
+    })),
   startSession: () => set((s) => ({ startedAt: s.startedAt ?? Date.now() })),
   endSession: () => set((s) => ({ endedAt: s.endedAt ?? Date.now() })),
   archiveAndComplete: () =>
@@ -410,6 +425,7 @@ export const useResearchStore = create<ResearchState>()(
         participantId: s.participantId,
         context: s.context as Context,
         contextCustom: s.contextCustom,
+        sociodemographic_data: s.sociodemographic_data,
         startedAt: s.startedAt ?? endedAt,
         endedAt,
         positions: s.positions,
@@ -443,6 +459,7 @@ export const useResearchStore = create<ResearchState>()(
       resumeCode: "",
       context: "",
       contextCustom: "",
+      sociodemographic_data: emptySociodemographicData(),
       startedAt: null,
       endedAt: null,
       positions: [],

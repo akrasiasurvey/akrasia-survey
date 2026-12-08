@@ -10,7 +10,8 @@ import {
   saveProfileRemote,
   saveResearcherMaterialRemote,
 } from "./sessionsRepo";
-import { getDraftSnapshot } from "./draft";
+import { getCurrentProfile, getDraftSnapshot, parseDraftSnapshot } from "./draft";
+import { useResearchStore } from "../store/research";
 import type { DraftSnapshot, Profile, ResearcherMaterial } from "../store/research";
 
 type RecordedRequest = { url: string; method: string; body: string };
@@ -39,6 +40,7 @@ const draft: DraftSnapshot = {
   participantId: "participant-test",
   context: "home",
   contextCustom: "",
+  sociodemographic_data: { gender: "Femminile", age_range: "", residence: "Veneto", education: "", employment_status: "", economic_situation: "", dependents: "" },
   startedAt: Date.parse("2026-01-01T10:00:00.000Z"),
   endedAt: null,
   positions: [],
@@ -106,6 +108,32 @@ describe("Accesso protetto alle sessioni di ricerca", () => {
     assert.equal("resumeCode" in body.p_payload, false);
   });
 
+  test("la sezione sociodemografica viene salvata nella bozza con un passaggio accettato dal database", async (t) => {
+    const requests: RecordedRequest[] = [];
+    mockJson(t, requests, "saved");
+    await saveDraftRemote(draft, "AKR-ABCDE-FGHJK-LMNPQ", "/sociodemographic");
+    const body = JSON.parse(requests[0]?.body ?? "{}");
+    assert.equal(body.p_current_step, "/session-info");
+    assert.equal(body.p_payload.resumeStep, "/sociodemographic");
+    assert.equal(body.p_payload.sociodemographic_data.gender, "Femminile");
+    assert.equal(body.p_payload.sociodemographic_data.residence, "Veneto");
+  });
+
+  test("la ripresa riporta alla sezione sociodemografica e ne recupera le risposte", async (t) => {
+    mockJson(t, [], [{ payload: { ...draft, resumeStep: "/sociodemographic" }, current_step: "/session-info", updated_at: "2026-01-01T10:10:00.000Z" }]);
+    const result = await resumeDraftRemote("participant-test", "AKR-ABCDE-FGHJK-LMNPQ");
+    assert.equal(result.currentStep, "/sociodemographic");
+    assert.equal(parseDraftSnapshot(result.payload).sociodemographic_data.gender, "Femminile");
+  });
+
+  test("una bozza precedente alla nuova sezione resta leggibile, con risposte vuote", () => {
+    const { sociodemographic_data: _omitted, ...legacy } = draft;
+    const parsed = parseDraftSnapshot(legacy);
+    assert.equal(parsed.participantId, "participant-test");
+    assert.equal(parsed.sociodemographic_data.gender, "");
+    assert.equal(parseDraftSnapshot({ sociodemographic_data: { gender: "Valore non previsto" } }).sociodemographic_data.gender, "");
+  });
+
   test("la ripresa richiede ID e codice alla funzione dedicata", async (t) => {
     const requests: RecordedRequest[] = [];
     mockJson(t, requests, [{ payload: draft, current_step: "/step2", updated_at: "2026-01-01T10:10:00.000Z" }]);
@@ -134,6 +162,14 @@ describe("Accesso protetto alle sessioni di ricerca", () => {
 });
 
 describe("Contenuto della bozza locale", () => {
+  test("le risposte sociodemografiche entrano nella bozza e nel profilo inviato al termine", () => {
+    useResearchStore.getState().resetSession();
+    useResearchStore.setState({ participantId: "socio-final", context: "home", consent: true });
+    useResearchStore.getState().setSociodemographicAnswer("dependents", "Due");
+    assert.equal(getDraftSnapshot().sociodemographic_data.dependents, "Due");
+    assert.equal(getCurrentProfile()?.sociodemographic_data?.dependents, "Due");
+    useResearchStore.getState().resetSession();
+  });
   test("il codice di ripresa non entra nel questionario serializzato", () => {
     assert.equal("resumeCode" in getDraftSnapshot(), false);
   });

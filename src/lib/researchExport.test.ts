@@ -7,6 +7,7 @@ const profile: Profile = {
   participantId: "P-01",
   context: "home",
   contextCustom: "",
+  sociodemographic_data: { gender: "Non binario", age_range: "25–29", residence: "Veneto", education: "", employment_status: "", economic_situation: "", dependents: "Nessuna" },
   startedAt: Date.parse("2026-01-01T10:00:00Z"),
   endedAt: Date.parse("2026-01-01T10:20:00Z"),
   positions: [{ id: "v1", label: "Io-lavoratore", belonging: "internal", dimension: "centrale", radius: 42 }],
@@ -33,6 +34,18 @@ describe("Esportazione dei dati di ricerca", () => {
     assert.match(csv, /"Osservazione"/);
     assert.match(csv, /"Trascrizione"/);
     assert.match(csv, /,"20","1",/);
+  });
+
+  test("l'esportazione include le risposte sociodemografiche e tollera le sessioni che non le hanno", () => {
+    const { sociodemographic_data: _omitted, ...legacy } = profile;
+    const rows = buildSessionTable([profile, legacy], materials);
+    const column = rows[0]?.indexOf("Età") ?? -1;
+    assert.ok(column > 0);
+    assert.equal(rows[0]?.indexOf("Genere"), column - 1);
+    assert.equal(rows[1]?.[column], "25–29");
+    assert.equal(rows[1]?.[column + 1], "Veneto");
+    assert.equal(rows[2]?.[column], "");
+    assert.equal(rows[2]?.length, rows[0]?.length);
   });
 
   test("il CSV neutralizza valori interpretabili come formule", () => {

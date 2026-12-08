@@ -12,7 +12,7 @@ import { useResearchStore } from "@/store/research";
 export const Route = createFileRoute("/step2")({
   head: () => ({ meta: [{"title": "La Scala dei Valori — AKRASIA"}, {"name": "description", "content": "Posiziona le tue voci tra Benessere e Relazioni e Produttività e Risultati nella tua Mappa dei Valori."}, {"property": "og:title", "content": "La Scala dei Valori — AKRASIA"}, {"property": "og:description", "content": "Posiziona le tue voci tra Benessere e Relazioni e Produttività e Risultati nella tua Mappa dei Valori."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: () => (
-    <StepGate level={3}>
+    <StepGate level={4}>
       <Step2 />
     </StepGate>
   ),
@@ -33,7 +33,7 @@ function Step2() {
   if (positions.length === 0) {
     return (
       <main className="min-h-screen bg-background text-foreground">
-        <ProgressSteps current={3} />
+        <ProgressSteps current={4} />
         <div className="mx-auto max-w-2xl px-6 py-16 text-center">
           <h1 className="font-serif text-2xl font-medium">
             Step 2: La Scala dei Valori
@@ -58,7 +58,7 @@ function Step2() {
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <ProgressSteps current={3} />
+      <ProgressSteps current={4} />
       <div className="mx-auto max-w-6xl px-6 py-10">
         <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
           STEP 2 DI 4

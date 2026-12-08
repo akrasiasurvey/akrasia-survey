@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import { strict as assert } from "node:assert";
-import { getMaxUnlockedLevel } from "./stepGating";
+import { getMaxUnlockedLevel, STEP_META } from "./stepGating";
 import { DIMENSIONS, useResearchStore } from "../store/research";
 
 const session = {
@@ -10,23 +10,23 @@ const session = {
 
 describe("Avanzamento con almeno una voce, senza vincoli per sezione", () => {
   test("zero voci mantiene bloccato lo Step 2", () => {
-    assert.equal(getMaxUnlockedLevel(session), 2);
+    assert.equal(getMaxUnlockedLevel(session), 3);
   });
   test("una sola voce consente lo Step 2, ma richiede il continuum", () => {
-    assert.equal(getMaxUnlockedLevel({ ...session, positions: [{ id: "one" }] }), 3);
+    assert.equal(getMaxUnlockedLevel({ ...session, positions: [{ id: "one" }] }), 4);
   });
   test("nessun limite massimo di voci", () => {
-    assert.equal(getMaxUnlockedLevel({ ...session, positions: Array.from({ length: 100 }, (_, i) => ({ id: String(i) })) }), 3);
+    assert.equal(getMaxUnlockedLevel({ ...session, positions: Array.from({ length: 100 }, (_, i) => ({ id: String(i) })) }), 4);
   });
   test("lo Step 3 richiede il posizionamento di tutte le voci inserite", () => {
     const voices = { ...session, positions: [{ id: "one" }, { id: "two" }] };
-    assert.equal(getMaxUnlockedLevel({ ...voices, continuumTouched: ["one"] }), 3);
-    assert.equal(getMaxUnlockedLevel({ ...voices, continuumTouched: ["one", "two"] }), 4);
+    assert.equal(getMaxUnlockedLevel({ ...voices, continuumTouched: ["one"] }), 4);
+    assert.equal(getMaxUnlockedLevel({ ...voices, continuumTouched: ["one", "two"] }), 5);
   });
   test("resta obbligatoria la visione delle dieci affermazioni", () => {
     const mapped = { ...session, positions: [{ id: "one" }], continuumTouched: ["one"] };
-    assert.equal(getMaxUnlockedLevel({ ...mapped, narrativesSeen: 8 }), 4);
-    assert.equal(getMaxUnlockedLevel({ ...mapped, narrativesSeen: 9 }), 5);
+    assert.equal(getMaxUnlockedLevel({ ...mapped, narrativesSeen: 8 }), 5);
+    assert.equal(getMaxUnlockedLevel({ ...mapped, narrativesSeen: 9 }), 6);
   });
   test("l'importanza assegna i raggi della scala alla mappa", () => {
     useResearchStore.getState().resetSession();
@@ -38,6 +38,23 @@ describe("Avanzamento con almeno una voce, senza vincoli per sezione", () => {
     assert.ok(first);
     useResearchStore.getState().updatePositionDimension(first.id, "centrale");
     assert.equal(useResearchStore.getState().positions[0]?.radius, 42);
+  });
+  test("le domande sociodemografiche sono facoltative: Info Sessione sblocca sezione e Step 1", () => {
+    assert.equal(getMaxUnlockedLevel({ ...session, participantId: "" }), 1);
+    assert.equal(STEP_META[2]?.to, "/sociodemographic");
+    assert.equal(STEP_META[3]?.to, "/step1");
+    assert.equal(getMaxUnlockedLevel(session), 3);
+  });
+  test("le risposte sociodemografiche restano nella sessione archiviata, separate dagli step", () => {
+    useResearchStore.getState().resetSession();
+    useResearchStore.setState({ participantId: "socio-test", context: "home", consent: true, archivedProfiles: [] });
+    useResearchStore.getState().setSociodemographicAnswer("age_range", "30–34");
+    useResearchStore.getState().archiveAndComplete();
+    const archived = useResearchStore.getState().archivedProfiles[0];
+    assert.equal(archived?.sociodemographic_data?.age_range, "30–34");
+    assert.equal(archived?.sociodemographic_data?.gender, "");
+    useResearchStore.getState().resetSession();
+    assert.equal(useResearchStore.getState().sociodemographic_data.age_range, "");
   });
   test("anche una mappa vuota viene archiviata", () => {
     useResearchStore.getState().resetSession();

@@ -11,9 +11,11 @@ import {
   type ScenarioEntry,
   type ScenarioId,
 } from "@/store/research";
+import { parseSociodemographicData } from "@/lib/sociodemographic";
 
 export const DRAFT_STEPS = [
   "/session-info",
+  "/sociodemographic",
   "/step1",
   "/step2",
   "/step3",
@@ -24,6 +26,25 @@ export type DraftStep = (typeof DRAFT_STEPS)[number];
 
 export function isDraftStep(value: string): value is DraftStep {
   return (DRAFT_STEPS as readonly string[]).includes(value);
+}
+
+/**
+ * Il database accetta come passaggio corrente soltanto i passaggi storici:
+ * la sezione sociodemografica viene registrata come "/session-info" e il
+ * passaggio esatto viaggia nel payload della bozza (campo `resumeStep`).
+ */
+export function cloudStepFor(step: string): string {
+  return step === "/sociodemographic" ? "/session-info" : step;
+}
+
+/** Passaggio da cui riprendere: quello esatto nel payload, se coerente con il database. */
+export function resolveResumeStep(currentStep: string, payload: unknown): string {
+  const stored = record(payload).resumeStep;
+  return typeof stored === "string" &&
+    isDraftStep(stored) &&
+    cloudStepFor(stored) === currentStep
+    ? stored
+    : currentStep;
 }
 
 /** Codice segreto ad alta entropia: non viene mai incluso nel payload salvato. */
@@ -42,6 +63,7 @@ export function getDraftSnapshot(): DraftSnapshot {
     participantId: s.participantId.trim(),
     context: s.context,
     contextCustom: s.contextCustom,
+    sociodemographic_data: s.sociodemographic_data,
     startedAt: s.startedAt,
     endedAt: s.endedAt,
     positions: s.positions,
@@ -62,6 +84,7 @@ export function getCurrentProfile(): Profile | null {
     participantId: s.participantId.trim(),
     context: s.context,
     contextCustom: s.contextCustom,
+    sociodemographic_data: s.sociodemographic_data,
     startedAt,
     endedAt: Math.max(s.endedAt ?? Date.now(), startedAt),
     positions: s.positions,
@@ -155,6 +178,7 @@ export function parseDraftSnapshot(input: unknown): DraftSnapshot {
       ? (text(value.context) as Context)
       : "",
     contextCustom: text(value.contextCustom),
+    sociodemographic_data: parseSociodemographicData(value.sociodemographic_data),
     startedAt: nullableTime(value.startedAt),
     endedAt: nullableTime(value.endedAt),
     positions: parsePositions(value.positions),

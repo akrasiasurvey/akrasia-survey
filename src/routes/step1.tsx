@@ -55,7 +55,7 @@ function CentralityHelp() {
 export const Route = createFileRoute("/step1")({
   head: () => ({ meta: [{"title": "Mappa delle Voci — AKRASIA"}, {"name": "description", "content": "Mappatura delle voci interne ed esterne e valutazione della loro importanza nelle scelte quotidiane."}, {"property": "og:title", "content": "Mappa delle Voci — AKRASIA"}, {"property": "og:description", "content": "Mappatura delle voci interne ed esterne e valutazione della loro importanza nelle scelte quotidiane."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: () => (
-    <StepGate level={2}>
+    <StepGate level={3}>
       <Step1 />
     </StepGate>
   ),
@@ -277,7 +277,7 @@ function Step1() {
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <ProgressSteps current={2} />
+      <ProgressSteps current={3} />
       <div className="mx-auto max-w-6xl px-6 py-10">
         <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
           STEP 1 DI 4
@@ -375,7 +375,7 @@ function Step1() {
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
           <Button variant="ghost" asChild>
-            <Link to="/session-info">← Indietro</Link>
+            <Link to="/sociodemographic">← Indietro</Link>
           </Button>
           <div className="flex flex-wrap items-center gap-4">
             <p className="text-xs text-muted-foreground">

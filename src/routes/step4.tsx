@@ -21,7 +21,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/step4")({
   head: () => ({ meta: [{"title": "Vignette — AKRASIA"}, {"name": "description", "content": "Tre scenari per esplorare i processi decisionali akratici e la dinamica dialogica delle voci."}, {"property": "og:title", "content": "Vignette — AKRASIA"}, {"property": "og:description", "content": "Tre scenari per esplorare i processi decisionali akratici e la dinamica dialogica delle voci."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: () => (
-    <StepGate level={5}>
+    <StepGate level={6}>
       <Step3 />
     </StepGate>
   ),
@@ -95,7 +95,7 @@ function Step3() {
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <ProgressSteps current={5} />
+      <ProgressSteps current={6} />
       <div className="mx-auto max-w-4xl px-6 py-10">
         <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">
           STEP 4 DI 4

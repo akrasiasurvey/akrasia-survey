@@ -6,6 +6,7 @@ import { ALL_NARRATIVES, useResearchStore } from "@/store/research";
 export const STEP_META = [
   { label: "Consenso", to: "/consent" as const },
   { label: "Info Sessione", to: "/session-info" as const },
+  { label: "Informazioni sociodemografiche", to: "/sociodemographic" as const },
   { label: "Step 1: Mappa delle Voci", to: "/step1" as const },
   { label: "Step 2: La Scala dei Valori", to: "/step2" as const },
   { label: "STEP 3: CONVINZIONI DIFFUSE", to: "/step3" as const },
@@ -28,10 +29,12 @@ export function getMaxUnlockedLevel({
 }): number {
   if (!consent) return 0;
   if (!participantId.trim() || !context || (context === "other" && !contextCustom.trim())) return 1;
-  if (positions.length === 0) return 2;
-  if (!positions.every((p) => continuumTouched.includes(p.id))) return 3;
-  if (narrativesSeen < ALL_NARRATIVES.length - 1) return 4;
-  return 5;
+  // Le domande sociodemografiche (livello 2) sono tutte facoltative: completata
+  // Info Sessione si sbloccano insieme allo Step 1 (livello 3).
+  if (positions.length === 0) return 3;
+  if (!positions.every((p) => continuumTouched.includes(p.id))) return 4;
+  if (narrativesSeen < ALL_NARRATIVES.length - 1) return 5;
+  return 6;
 }
 
 export function useMaxUnlockedLevel(): number {
@@ -62,7 +65,7 @@ export function StepGate({
   if (level <= max) return <>{children}</>;
   const target = STEP_META[Math.min(max, STEP_META.length - 1)];
   const message =
-    max === 4
+    max === 5
       ? "Per accedere allo Step 4 è necessario aver preso visione di tutte le affermazioni presenti nello Step 3."
       : "Non è possibile accedere a questa sezione prima di aver completato le informazioni e le risposte dello step precedente.";
   return (

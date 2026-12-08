@@ -14,6 +14,7 @@ import { Route as ConsentRouteImport } from './routes/consent'
 import { Route as GrazieRouteImport } from './routes/grazie'
 import { Route as ResearcherRouteImport } from './routes/researcher'
 import { Route as SessionInfoRouteImport } from './routes/session-info'
+import { Route as SociodemographicRouteImport } from './routes/sociodemographic'
 import { Route as Step1RouteImport } from './routes/step1'
 import { Route as Step2RouteImport } from './routes/step2'
 import { Route as Step3RouteImport } from './routes/step3'
@@ -44,6 +45,11 @@ const SessionInfoRoute = SessionInfoRouteImport.update({
   path: '/session-info',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SociodemographicRoute = SociodemographicRouteImport.update({
+  id: '/sociodemographic',
+  path: '/sociodemographic',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const Step1Route = Step1RouteImport.update({
   id: '/step1',
   path: '/step1',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/grazie': typeof GrazieRoute
   '/researcher': typeof ResearcherRoute
   '/session-info': typeof SessionInfoRoute
+  '/sociodemographic': typeof SociodemographicRoute
   '/step1': typeof Step1Route
   '/step2': typeof Step2Route
   '/step3': typeof Step3Route
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/grazie': typeof GrazieRoute
   '/researcher': typeof ResearcherRoute
   '/session-info': typeof SessionInfoRoute
+  '/sociodemographic': typeof SociodemographicRoute
   '/step1': typeof Step1Route
   '/step2': typeof Step2Route
   '/step3': typeof Step3Route
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/grazie': typeof GrazieRoute
   '/researcher': typeof ResearcherRoute
   '/session-info': typeof SessionInfoRoute
+  '/sociodemographic': typeof SociodemographicRoute
   '/step1': typeof Step1Route
   '/step2': typeof Step2Route
   '/step3': typeof Step3Route
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/grazie'
     | '/researcher'
     | '/session-info'
+    | '/sociodemographic'
     | '/step1'
     | '/step2'
     | '/step3'
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/grazie'
     | '/researcher'
     | '/session-info'
+    | '/sociodemographic'
     | '/step1'
     | '/step2'
     | '/step3'
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/grazie'
     | '/researcher'
     | '/session-info'
+    | '/sociodemographic'
     | '/step1'
     | '/step2'
     | '/step3'
@@ -141,6 +153,7 @@ export interface RootRouteChildren {
   GrazieRoute: typeof GrazieRoute
   ResearcherRoute: typeof ResearcherRoute
   SessionInfoRoute: typeof SessionInfoRoute
+  SociodemographicRoute: typeof SociodemographicRoute
   Step1Route: typeof Step1Route
   Step2Route: typeof Step2Route
   Step3Route: typeof Step3Route
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SessionInfoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sociodemographic': {
+      id: '/sociodemographic'
+      path: '/sociodemographic'
+      fullPath: '/sociodemographic'
+      preLoaderRoute: typeof SociodemographicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/step1': {
       id: '/step1'
       path: '/step1'
@@ -221,6 +241,7 @@ const rootRouteChildren: RootRouteChildren = {
   GrazieRoute: GrazieRoute,
   ResearcherRoute: ResearcherRoute,
   SessionInfoRoute: SessionInfoRoute,
+  SociodemographicRoute: SociodemographicRoute,
   Step1Route: Step1Route,
   Step2Route: Step2Route,
   Step3Route: Step3Route,

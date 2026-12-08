@@ -109,8 +109,8 @@ function SessionInfo() {
         return;
       }
       startSession();
-      await saveDraftRemote(getDraftSnapshot(), resumeCode, "/step1");
-      await navigate({ to: "/step1" });
+      await saveDraftRemote(getDraftSnapshot(), resumeCode, "/sociodemographic");
+      await navigate({ to: "/sociodemographic" });
     } catch (error) {
       console.error("Avvio della bozza cloud non riuscito", error);
       setStartError(
@@ -248,7 +248,7 @@ function SessionInfo() {
             <Link to="/consent">← Indietro</Link>
           </Button>
           <Button disabled={!canProceed} onClick={() => void submit()}>
-            {starting ? "Attivazione salvataggio…" : startError ? "Riprova →" : "Inizia il Test →"}
+            {starting ? "Attivazione salvataggio…" : startError ? "Riprova →" : "Continua →"}
           </Button>
         </div>
       </div>

@@ -140,6 +140,7 @@ function Dashboard({ researcherPassword }: { researcherPassword: string }) {
       participantId: store.participantId,
       context: store.context,
       contextCustom: store.contextCustom,
+      sociodemographic_data: store.sociodemographic_data,
       startedAt: store.startedAt ?? Date.now(),
       endedAt: store.endedAt ?? Date.now(),
       positions: store.positions,

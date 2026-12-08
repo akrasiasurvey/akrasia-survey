@@ -6,6 +6,7 @@ import type {
   Profile,
   ResearcherMaterial,
 } from "@/store/research";
+import { cloudStepFor, resolveResumeStep } from "@/lib/draft";
 
 /** Accesso alle sessioni concluse, bozze protette e materiali del ricercatore. */
 
@@ -54,8 +55,8 @@ export async function saveDraftRemote(
   const { data, error } = await supabase.rpc("research_save_draft", {
     p_participant_id: draft.participantId,
     p_resume_code: resumeCode,
-    p_payload: draft as unknown as Json,
-    p_current_step: currentStep,
+    p_payload: { ...draft, resumeStep: currentStep } as unknown as Json,
+    p_current_step: cloudStepFor(currentStep),
   });
   if (error) throw error;
   if (data === "submitted") throw new Error("Questa sessione è già stata inviata.");
@@ -72,7 +73,10 @@ export async function resumeDraftRemote(
   if (error) throw error;
   const row = data?.[0];
   if (!row) throw new Error("Bozza non trovata.");
-  return { payload: row.payload, currentStep: row.current_step };
+  return {
+    payload: row.payload,
+    currentStep: resolveResumeStep(row.current_step, row.payload),
+  };
 }
 
 /** L'invio è idempotente: un nuovo tentativo dopo una risposta persa non duplica la sessione. */
